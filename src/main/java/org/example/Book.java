@@ -1,15 +1,37 @@
 package org.example;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "books")
 public class Book {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(name = "title")
     private String title;
+    @Column(name = "author")
     private String author;
+    @Column(name = "type")
+    @Enumerated(EnumType.STRING)
     private BookType type;
+    @Column(name = "format")
+    @Enumerated(EnumType.STRING)
     private BookFormat format;
+    @Column(name = "status")
+    @Enumerated(EnumType.STRING)
     private BookStatus status;
+    @Column(name = "series_name")
     private String seriesName;
+    @Column(name = "volume_number")
     private double volumeNumber;
+    @Column(name = "genre")
     private String genre;
+    @Column(name = "themes")
     private String themes;
+
+    public Book() {
+    }
 
     public Book(String title, String author, BookType type, BookFormat format,
                 BookStatus status, String seriesName, double volumeNumber,
@@ -25,6 +47,7 @@ public class Book {
         this.themes = themes;
     }
 
+    public Long getId() { return id; }
     public String getTitle() { return title; }
     public String getAuthor() { return author; }
     public BookStatus getStatus() { return status; }
@@ -35,6 +58,7 @@ public class Book {
     public String getGenre() { return genre; }
     public String getThemes() { return themes; }
 
+    public void setId(Long id) { this.id = id; }
     public void setTitle(String title) { this.title = title; }
     public void setAuthor(String author) { this.author = author; }
     public void setType(BookType type) { this.type = type; }
