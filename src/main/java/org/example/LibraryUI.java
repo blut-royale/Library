@@ -1,13 +1,15 @@
 package org.example;
 
+import org.example.repository.BookRepository;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
 public class LibraryUI {
-    public static void main(String[] args) {
-        Library library = new Library();
-
+    static void main() {
+        BookRepository bookRepository = new BookRepository(Book.class);
+        Library library = new Library(bookRepository);
         JFrame frame = new JFrame("My Library");
         frame.setSize(900, 500);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -16,6 +18,15 @@ public class LibraryUI {
         DefaultTableModel model = new DefaultTableModel(columns, 0);
 
         JTable table = new JTable(model);
+
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+
+        MultiLineCellRenderer multiLineCellRenderer = new MultiLineCellRenderer();
+        table.getColumnModel().getColumn(0).setCellRenderer(multiLineCellRenderer); //Title
+        table.getColumnModel().getColumn(1).setCellRenderer(multiLineCellRenderer); //Author
+        table.getColumnModel().getColumn(3).setCellRenderer(multiLineCellRenderer); //Themes
+        table.getColumnModel().getColumn(5).setCellRenderer(multiLineCellRenderer); // Series
+
         javax.swing.table.DefaultTableCellRenderer headerRenderer =
                 (javax.swing.table.DefaultTableCellRenderer)
                         table.getTableHeader().getDefaultRenderer();
@@ -28,17 +39,21 @@ public class LibraryUI {
         javax.swing.table.DefaultTableCellRenderer centerRenderer =
                 new javax.swing.table.DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+        centerRenderer.setVerticalAlignment(SwingConstants.CENTER);
+        table.getColumnModel().getColumn(4).setCellRenderer(centerRenderer); // Type
         table.getColumnModel().getColumn(5).setCellRenderer(centerRenderer); //Series
-        table.setRowHeight(50);
+        table.getColumnModel().getColumn(6).setCellRenderer(centerRenderer); //Format
+        table.getColumnModel().getColumn(7).setCellRenderer(centerRenderer); //Status
+        table.setRowHeight(65);
 
-        table.getColumnModel().getColumn(0).setPreferredWidth(220); // Title
-        table.getColumnModel().getColumn(1).setPreferredWidth(160); // Author
+        table.getColumnModel().getColumn(0).setPreferredWidth(180); // Title
+        table.getColumnModel().getColumn(1).setPreferredWidth(180); // Author
         table.getColumnModel().getColumn(2).setPreferredWidth(100); // Genre
-        table.getColumnModel().getColumn(3).setPreferredWidth(260); // Themes
-        table.getColumnModel().getColumn(4).setPreferredWidth(100); // Type
-        table.getColumnModel().getColumn(5).setPreferredWidth(160); // Series
-        table.getColumnModel().getColumn(6).setPreferredWidth(110); // Format
-        table.getColumnModel().getColumn(7).setPreferredWidth(100); // Status
+        table.getColumnModel().getColumn(3).setPreferredWidth(240); // Themes
+        table.getColumnModel().getColumn(4).setPreferredWidth(90); // Type
+        table.getColumnModel().getColumn(5).setPreferredWidth(240); // Series
+        table.getColumnModel().getColumn(6).setPreferredWidth(100); // Format
+        table.getColumnModel().getColumn(7).setPreferredWidth(90); // Status
 
         JScrollPane scrollPane = new JScrollPane(table);
 
@@ -58,12 +73,15 @@ public class LibraryUI {
         JTextField themeFilterField = new JTextField(10);
         JButton filterGenreButton = new JButton("Filter genre");
         JButton filterThemesButton = new JButton("Filter themes");
+        JTextField searchField = new JTextField(15);
+        JButton searchButton = new JButton("Search");
+        JButton clearFiltersButton = new JButton("Clear filters");
 
         JLabel statusLabel = new JLabel();
         statusLabel.setPreferredSize(new Dimension(220, 30));
         updateTable(model, library, null, statusLabel);
 
-        addButton.addActionListener(e -> {
+        addButton.addActionListener(_ -> {
             String title = JOptionPane.showInputDialog(frame, "Title");
 
             if (title == null || title.isBlank()) {
@@ -76,11 +94,26 @@ public class LibraryUI {
                 return;
             }
 
-            String typeInput = JOptionPane.showInputDialog(frame, "Type (Standalone/Series):");
-            if (typeInput == null || typeInput.isBlank()) {
-                return;
-            }
-            BookType type = BookType.valueOf(typeInput.toUpperCase());
+            BookType type = (BookType) JOptionPane.showInputDialog(
+                    frame,
+                    "Type:",
+                    "Select type",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    BookType.values(),
+                    BookType.STANDALONE);
+
+             BookStatus status = (BookStatus) JOptionPane.showInputDialog (
+                     frame,
+                     "Status:",
+                     "Select status",
+                     JOptionPane.QUESTION_MESSAGE,
+                     null,
+                     BookStatus.values(),
+                     BookStatus.UNREAD);
+             if (status == null) {
+                 return;
+             }
 
             String seriesName = "";
             double volumeNumber = 0;
@@ -98,19 +131,15 @@ public class LibraryUI {
 
                 volumeNumber = Double.parseDouble(volumeInput);
             }
-
-            String formatInput = JOptionPane.showInputDialog(frame, "Format (Paperback/Hardcover)");
-            if (formatInput == null || formatInput.isBlank()) {
-                return;
-            }
-            BookFormat format = BookFormat.valueOf(formatInput.toUpperCase());
-
-            String statusInput = JOptionPane.showInputDialog(frame, "Status (Read/Unread/Abamdoned):");
-            if (statusInput == null || statusInput.isBlank()) {
-                return;
-            }
-            BookStatus status = BookStatus.valueOf(statusInput.toUpperCase());
-
+            BookFormat format = (BookFormat) JOptionPane.showInputDialog(
+                    frame,
+                    "Format:",
+                    "Select format",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    BookFormat.values(),
+                    BookFormat.PAPERBACK);
+            if (format == null) { return; }
 
             String genre = JOptionPane.showInputDialog(frame, "Genre:");
             if (genre == null) {
@@ -132,7 +161,7 @@ public class LibraryUI {
                     volumeNumber,
                     genre,
                     themes);
-
+            bookRepository.save(book);
             library.addBook(book);
 
             model.addRow(new Object[]{
@@ -143,15 +172,23 @@ public class LibraryUI {
                     book.getDisplayType(),
                     book.getSeriesInfo(),
                     book.getDisplayFormat(),
-                    book.getStatus()
+                    book.getDisplayStatus()
             });
-
-            CsvLibraryStorage.saveBooks((library.getBooks()));
+            bookRepository.save(book);
             JOptionPane.showMessageDialog(frame, "Book added and saved.");
 
         });
 
-        editButton.addActionListener(e -> {
+        searchButton.addActionListener(_ -> searchBooks(model, library, searchField.getText(), statusLabel));
+
+        clearFiltersButton.addActionListener(_ -> {
+            searchField.setText("");
+            genreFilterField.setText("");
+            themeFilterField.setText("");
+            updateTable(model, library, null, statusLabel);
+        });
+
+        editButton.addActionListener(_ -> {
             int selectedRow = table.getSelectedRow();
             if (selectedRow == -1) {
                 JOptionPane.showMessageDialog(frame, "Please select a book.");
@@ -202,6 +239,13 @@ public class LibraryUI {
                 return;
             }
             BookStatus newStatus = BookStatus.valueOf(newStatusInput.toUpperCase());
+
+            String newGenre = JOptionPane.showInputDialog(frame, "New genre:", book.getGenre());
+            if (newGenre == null) { return; }
+
+            String newThemes = JOptionPane.showInputDialog("New themes:", book.getThemes());
+            if (newThemes == null) {return;}
+
             book.setTitle(newTitle);
             book.setAuthor(newAuthor);
             book.setType(newType);
@@ -209,6 +253,8 @@ public class LibraryUI {
             book.setVolumeNumber(newVolumeNumber);
             book.setFormat(newFormat);
             book.setStatus(newStatus);
+            book.setGenre(newGenre);
+            book.setThemes(newThemes);
             model.setValueAt(book.getTitle(), selectedRow, 0);
             model.setValueAt(book.getAuthor(), selectedRow, 1);
             model.setValueAt(book.getGenre(), selectedRow, 2);
@@ -218,12 +264,12 @@ public class LibraryUI {
             model.setValueAt(book.getDisplayFormat(), selectedRow, 6);
             model.setValueAt(book.getDisplayStatus(), selectedRow, 7);
 
-            CsvLibraryStorage.saveBooks(library.getBooks());
+            bookRepository.save(book);
 
             JOptionPane.showMessageDialog(frame, "Book updated and saved.");
         });
 
-        deleteButton.addActionListener(e -> {
+        deleteButton.addActionListener(_ -> {
             int selectedRow = table.getSelectedRow();
             if (selectedRow == -1) {
                 JOptionPane.showMessageDialog(frame, "Please select a book to delete.");
@@ -238,26 +284,20 @@ public class LibraryUI {
             }
             library.getBooks().remove(selectedRow);
             model.removeRow(selectedRow);
-            CsvLibraryStorage.saveBooks(library.getBooks());
+            bookRepository.delete(library.getBooks().get(selectedRow).getId());
             JOptionPane.showMessageDialog(frame, "Book deleted");
         });
 
-        showAllButton.addActionListener(e -> {
-            updateTable(model, library, null, statusLabel);
-        });
-        showReadButton.addActionListener(e -> {
-            updateTable(model, library, BookStatus.READ, statusLabel);
-        });
-        showUnreadButton.addActionListener(e -> {
-            updateTable(model, library, BookStatus.UNREAD, statusLabel);
-        });
+        showAllButton.addActionListener(_ -> updateTable(model, library, null, statusLabel));
+        showReadButton.addActionListener(_ -> updateTable(model, library, BookStatus.READ, statusLabel));
+        showUnreadButton.addActionListener(_ -> updateTable(model, library, BookStatus.UNREAD, statusLabel));
 
-        filterGenreButton.addActionListener(e -> {
+        filterGenreButton.addActionListener(_ -> {
             String genreFilter = genreFilterField.getText();
             updateTableByGenre(model, library, genreFilter, statusLabel);
         });
 
-        filterThemesButton.addActionListener(e -> {
+        filterThemesButton.addActionListener(_ -> {
             String themesFilter = themeFilterField.getText();
             updateTableByThemes(model, library, themesFilter, statusLabel);
         });
@@ -269,6 +309,7 @@ public class LibraryUI {
 
         JPanel buttonPanel = new JPanel();
         buttonPanel.setLayout(new GridLayout(2, 1));
+        buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
 
         JPanel firstRow = new JPanel();
         firstRow.add(addButton);
@@ -285,10 +326,17 @@ public class LibraryUI {
         secondRow.add(new JLabel("Theme:"));
         secondRow.add(themeFilterField);
         secondRow.add(filterThemesButton);
-        secondRow.add(statusLabel);
+
+        JPanel thirdRow = new JPanel();
+        thirdRow.add(statusLabel);
+        thirdRow.add(new JLabel("Search:"));
+        thirdRow.add(searchField);
+        thirdRow.add(searchButton);
+        thirdRow.add(clearFiltersButton);
 
         buttonPanel.add(firstRow);
         buttonPanel.add(secondRow);
+        buttonPanel.add(thirdRow);
 
         backgroundPanel.add(buttonPanel, BorderLayout.SOUTH);
 
@@ -324,6 +372,7 @@ public class LibraryUI {
             }
         }
         statusLabel.setText("Total: " + visibleCount + " | Read: " + read + " | Unread: " + unread);
+        statusLabel.setPreferredSize(new Dimension(350, 25));
     }
     private static void updateTableByGenre(DefaultTableModel model, Library library, String genreFilter, JLabel statusLabel) {
         model.setRowCount(0);
@@ -391,6 +440,41 @@ public class LibraryUI {
         }
 
         statusLabel.setText("Total: " + visibleCount + " | Read: " + read + " | Unread: " + unread);
+    }
+    public static void searchBooks(DefaultTableModel model, Library library, String searchText, JLabel statusLabel) {
+        model.setRowCount(0);
+        int visibleCount = 0;
+        int read = 0;
+        int unread = 0;
+
+        String search = searchText.toLowerCase();
+
+        for (Book book : library.getBooks()) {
+            boolean matchesTitle = book.getTitle().toLowerCase().contains(search);
+            boolean matchesAuthor = book.getAuthor().toLowerCase().contains(search);
+            boolean matchesSeries = book.getSeriesInfo().toLowerCase().contains(search);
+
+            if (matchesTitle || matchesAuthor || matchesSeries) {
+                model.addRow(new Object[]{
+                        book.getTitle(),
+                        book.getAuthor(),
+                        book.getGenre(),
+                book.getThemes(),
+                book.getDisplayType(),
+                book.getSeriesInfo(),
+                book.getDisplayStatus(),
+                });
+                visibleCount++;
+
+                if (book.getStatus() == BookStatus.READ){
+                    read++;
+                }
+                if(book.getStatus() == BookStatus.UNREAD){
+                    unread++;
+                }
+            }
+            statusLabel.setText("Total: " + visibleCount + "Read: " + read + "Unread: "+ unread);
+        }
     }
 }
 

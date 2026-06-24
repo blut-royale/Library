@@ -1,10 +1,13 @@
 package org.example;
 
+import org.example.repository.BookRepository;
+
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) {
-        Library library = new Library();
+    static void main() {
+        BookRepository bookRepository = new BookRepository(Book.class);
+        Library library = new Library(bookRepository);
         Scanner scanner = new Scanner(System.in);
 
         boolean running = true;
@@ -117,7 +120,6 @@ public class Main {
             } else if (option == 2) {
                 library.showBooksTable();
             } else if (option == 3) {
-                CsvLibraryStorage.saveBooks(library.getBooks());
                 running = false;
                 System.out.println("Library updated.");
             } else {

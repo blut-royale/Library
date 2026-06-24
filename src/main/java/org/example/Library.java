@@ -1,31 +1,27 @@
 package org.example;
 
+import org.example.repository.BookRepository;
+
 import java.util.ArrayList;
 
 public class Library {
-    private ArrayList<Book> books = new ArrayList<>();
+    private final ArrayList<Book> books;
+    private final BookRepository bookRepository;
 
-    public Library() {
-        books = CsvLibraryStorage.loadBooks();
+    public Library(BookRepository bookRepository) {
+        this.bookRepository = bookRepository;
+        books = new ArrayList<>(this.bookRepository.findAll());
     }
 
     public void addBook(Book book) {
         books.add(book);
+        if(bookRepository != null){
+            bookRepository.save(book);
+        }
     }
 
     public ArrayList<Book> getBooks() {
         return books;
-    }
-
-    public void showBooks() {
-        if (books.isEmpty()) {
-            System.out.println("Library is empty.");
-            return;
-        }
-
-        for (Book book : books) {
-            System.out.println(book);
-        }
     }
 
     public void showBooksTable() {
