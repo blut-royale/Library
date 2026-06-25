@@ -1,13 +1,49 @@
 package org.example;
 
+import org.example.forms.LoginForm;
 import org.example.repository.BookRepository;
+import org.example.repository.UsersRepository;
+import org.mindrot.jbcrypt.BCrypt;
 
 import javax.swing.*;
+import javax.swing.border.Border;
+import javax.swing.plaf.IconUIResource;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
 public class LibraryUI {
     static void main() {
+        LoginForm loginForm = new LoginForm();
+
+        JFrame loginFrame = new JFrame("Login");
+        loginFrame.setSize(900, 500);
+        loginFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        BackgroundPanel backgroundPanel = new BackgroundPanel();
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new GridLayout(3, 1));
+        loginFrame.setContentPane(backgroundPanel);
+        backgroundPanel.add(loginForm.getMainPanel(), BorderLayout.EAST);
+
+        loginForm.getLoginButton().addActionListener(e -> {
+            UsersRepository usersRepository = new UsersRepository(Users.class);
+            String username = loginForm.getUsernameField().getText();
+            String password = String.valueOf(loginForm.getPasswordField().getPassword());
+            Users users = usersRepository.findByUsername(username);
+            System.out.println("Username found:" + users.getUsername());
+            boolean valid = BCrypt.checkpw(password, users.getPassword());
+            System.out.println("Autentificarea este: " + (valid ? "valida" : "invalida"));
+            if(valid){
+                loginFrame.setVisible(false);
+                initLibraryFrame();
+            }else{
+                JOptionPane.showMessageDialog(loginFrame, "Invalid user or password.");
+            }
+        });
+
+        loginFrame.setVisible(true);
+
+    }
+    private static void initLibraryFrame(){
         BookRepository bookRepository = new BookRepository(Book.class);
         Library library = new Library(bookRepository);
         JFrame frame = new JFrame("My Library");
@@ -32,7 +68,7 @@ public class LibraryUI {
                         table.getTableHeader().getDefaultRenderer();
         headerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
         table.getColumnModel().getColumn(3)
-                        .setCellRenderer(new MultiLineCellRenderer());
+                .setCellRenderer(new MultiLineCellRenderer());
         table.getColumnModel().getColumn(0).setCellRenderer(new MultiLineCellRenderer()); //Title
         table.getColumnModel().getColumn(1).setCellRenderer(new MultiLineCellRenderer()); //Author
         table.getColumnModel().getColumn(5).setCellRenderer(new MultiLineCellRenderer()); //Series
@@ -103,17 +139,17 @@ public class LibraryUI {
                     BookType.values(),
                     BookType.STANDALONE);
 
-             BookStatus status = (BookStatus) JOptionPane.showInputDialog (
-                     frame,
-                     "Status:",
-                     "Select status",
-                     JOptionPane.QUESTION_MESSAGE,
-                     null,
-                     BookStatus.values(),
-                     BookStatus.UNREAD);
-             if (status == null) {
-                 return;
-             }
+            BookStatus status = (BookStatus) JOptionPane.showInputDialog (
+                    frame,
+                    "Status:",
+                    "Select status",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    BookStatus.values(),
+                    BookStatus.UNREAD);
+            if (status == null) {
+                return;
+            }
 
             String seriesName = "";
             double volumeNumber = 0;
